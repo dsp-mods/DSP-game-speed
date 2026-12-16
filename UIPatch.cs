@@ -8,6 +8,7 @@ namespace DSP_Game_Speed
 
     class UIPatch
     {
+        private const int CustomSpeedKeyIndex = 3;
 
         public static RectTransform[] speedBtn = new RectTransform[3];
         public static UnityEngine.Color[] old = new Color[3];
@@ -98,21 +99,61 @@ namespace DSP_Game_Speed
             {
                 if (Input.GetKeyDown(GameSpeed.comboKey) && keysPressed == 0)
                     keysPressed = 1;
-                else if (keysPressed == 1 && Input.GetKeyUp(GameSpeed.comboKey))
-                    keysPressed = 0;
-                else if (keysPressed == 1 && Input.GetKeyDown(GameSpeed.speedKey[0]))
-                    SetGameSpeed(0);
-                else if (keysPressed == 1 && Input.GetKeyDown(GameSpeed.speedKey[1]))
-                    SetGameSpeed(1);
-                else if (keysPressed == 1 && Input.GetKeyDown(GameSpeed.speedKey[2]))
-                    SetGameSpeed(2);
-                else if (keysPressed == 1 && Input.GetKeyDown(GameSpeed.speedKey[3]))
-                    // toggle with Left Alt + 0
-                    if((int)Time.timeScale != (int)GameSpeed.customGameSpeed.Value)
-                        SetGameSpeed((int)(GameSpeed.customGameSpeed.Value) - 1);
+                else if (keysPressed == 1)
+                {
+                    if (Input.GetKeyUp(GameSpeed.comboKey))
+                    {
+                        keysPressed = 0;
+                    }
                     else
-                        SetGameSpeed(0);
+                    {
+                        for (int i = 0; i < GameSpeed.speedKey.Length; i++)
+                        {
+                            if (!Input.GetKeyDown(GameSpeed.speedKey[i]))
+                                continue;
+
+                            switch (i)
+                            {
+                                case 0:
+                                case 1:
+                                case 2:
+                                    SetGameSpeed(i);
+                                    break;
+                                case CustomSpeedKeyIndex:
+                                    int customSpeed = GameSpeed.customGameSpeed.Value;
+                                    SetGameSpeed((int)Time.timeScale != customSpeed ? customSpeed - 1 : 0);
+                                    break;
+                            }
+                            break;
+                        }
+                    }
+                }
+
+                ReapplySpeedIfOverwritten();
             }
+        }
+
+        // Time.timeScale is a single global that any code can write, and the last
+        // writer wins. The game (or another mod) can reset it, e.g. when leaving
+        // construction mode (issue #14), and the mod would otherwise only write it
+        // again on a button press or hotkey. Re-assert the selected speed once per
+        // frame, with two exceptions:
+        //  - Time.timeScale == 0 means something paused the game. Unity stops calling
+        //    FixedUpdate at 0, so overriding it would unpause behind the player's back.
+        //  - At 1x the mod stays out of the way entirely.
+        private static void ReapplySpeedIfOverwritten()
+        {
+            const float PausedTimeScale = 0f;
+            const float NormalSpeed = 1f;
+
+            if (Mathf.Approximately(curSpeed, NormalSpeed))
+                return;
+            if (Time.timeScale <= PausedTimeScale)
+                return;
+            if (Mathf.Approximately(Time.timeScale, curSpeed))
+                return;
+
+            Time.timeScale = curSpeed;
         }
 
         public static void SetColors(RectTransform btn, bool active)
