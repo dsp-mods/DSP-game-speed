@@ -8,6 +8,7 @@ namespace DSP_Game_Speed
 
     class UIPatch
     {
+        private const int CustomSpeedKeyIndex = 3;
 
         public static RectTransform[] speedBtn = new RectTransform[3];
         public static UnityEngine.Color[] old = new Color[3];
@@ -98,20 +99,35 @@ namespace DSP_Game_Speed
             {
                 if (Input.GetKeyDown(GameSpeed.comboKey) && keysPressed == 0)
                     keysPressed = 1;
-                else if (keysPressed == 1 && Input.GetKeyUp(GameSpeed.comboKey))
-                    keysPressed = 0;
-                else if (keysPressed == 1 && Input.GetKeyDown(GameSpeed.speedKey[0]))
-                    SetGameSpeed(0);
-                else if (keysPressed == 1 && Input.GetKeyDown(GameSpeed.speedKey[1]))
-                    SetGameSpeed(1);
-                else if (keysPressed == 1 && Input.GetKeyDown(GameSpeed.speedKey[2]))
-                    SetGameSpeed(2);
-                else if (keysPressed == 1 && Input.GetKeyDown(GameSpeed.speedKey[3]))
-                    // toggle with Left Alt + 0
-                    if((int)Time.timeScale != (int)GameSpeed.customGameSpeed.Value)
-                        SetGameSpeed((int)(GameSpeed.customGameSpeed.Value) - 1);
+                else if (keysPressed == 1)
+                {
+                    if (Input.GetKeyUp(GameSpeed.comboKey))
+                    {
+                        keysPressed = 0;
+                    }
                     else
-                        SetGameSpeed(0);
+                    {
+                        for (int i = 0; i < GameSpeed.speedKey.Length; i++)
+                        {
+                            if (!Input.GetKeyDown(GameSpeed.speedKey[i]))
+                                continue;
+
+                            switch (i)
+                            {
+                                case 0:
+                                case 1:
+                                case 2:
+                                    SetGameSpeed(i);
+                                    break;
+                                case CustomSpeedKeyIndex:
+                                    int customSpeed = GameSpeed.customGameSpeed.Value;
+                                    SetGameSpeed((int)Time.timeScale != customSpeed ? customSpeed - 1 : 0);
+                                    break;
+                            }
+                            break;
+                        }
+                    }
+                }
 
                 ReapplySpeedIfOverwritten();
             }
