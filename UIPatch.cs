@@ -153,7 +153,6 @@ namespace DSP_Game_Speed
             // for all non-custom speed settings, set color to active
             if (speed > 0 && speed < 3 && speedBtn[speed] != null)
                 SetColors(speedBtn[speed], true);
-
         }
 
         public static Sprite GetSprite(byte[] buffer)
